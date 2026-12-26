@@ -1,0 +1,1598 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
+  <title>NOVA AI — Studio 3D Miniature Breakdown (30s 9:16)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #070b0f;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+      color: #fff;
+      -webkit-font-smoothing: antialiased;
+    }
+    #stage {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+    }
+    canvas#webgl {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Before / After vertical wipe line */
+    #wipeLine {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 0 14px rgba(255, 255, 255, 0.7);
+      pointer-events: none;
+      opacity: 0;
+      z-index: 20;
+    }
+    .ba-pill {
+      position: absolute;
+      bottom: 24%;
+      padding: 5px 12px;
+      border-radius: 8px;
+      background: rgba(12, 16, 20, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      backdrop-filter: blur(10px);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: rgba(255, 255, 255, 0.92);
+      pointer-events: none;
+      opacity: 0;
+      z-index: 21;
+    }
+    #pillBefore { left: 10%; }
+    #pillAfter  { right: 10%; }
+
+    /* Hook card (0.0s - 3.5s) */
+    #hookCard {
+      position: absolute;
+      top: 10.5%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 84%;
+      padding: 20px 22px 22px;
+      border-radius: 20px;
+      background: rgba(18, 17, 15, 0.72);
+      border: 1px solid rgba(255, 230, 180, 0.16);
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(16px);
+      text-align: center;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 30;
+    }
+    #hookTitle {
+      font-size: 31px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      margin-bottom: 12px;
+      line-height: 1.1;
+    }
+    #hookSearchPill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 9px 22px;
+      border-radius: 999px;
+      background: rgba(8, 9, 11, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      position: relative;
+    }
+    #hookSearchIcon {
+      width: 15px;
+      height: 15px;
+      opacity: 0.75;
+      flex-shrink: 0;
+    }
+    #hookPromptText {
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-size: 22px;
+      color: #f4d078;
+      position: relative;
+      display: inline-block;
+    }
+    #hookStrike {
+      position: absolute;
+      left: -4px;
+      top: 54%;
+      height: 3.5px;
+      width: 0%;
+      background: #ef4444;
+      border-radius: 3px;
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.85);
+      transform: rotate(-1.6deg);
+    }
+
+    /* Step HUD card (3.5s - 25.0s) */
+    #stepCard {
+      position: absolute;
+      top: 8.5%;
+      right: 6.5%;
+      width: 58%;
+      padding: 16px 18px 15px;
+      border-radius: 16px;
+      background: rgba(20, 18, 15, 0.74);
+      border: 1px solid rgba(255, 224, 160, 0.18);
+      box-shadow: 0 16px 42px rgba(0, 0, 0, 0.5);
+      backdrop-filter: blur(14px);
+      pointer-events: none;
+      opacity: 0;
+      z-index: 30;
+    }
+    #stepCounter {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      color: rgba(255, 255, 255, 0.75);
+      margin-bottom: 5px;
+    }
+    #stepTitle {
+      font-size: 21px;
+      font-weight: 800;
+      line-height: 1.12;
+      color: #ffffff;
+    }
+    #stepAccent {
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-size: 21px;
+      font-weight: 600;
+      line-height: 1.18;
+      color: #f4d078;
+      margin-bottom: 9px;
+    }
+    #stepSpec {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.45);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.88);
+      margin-bottom: 11px;
+    }
+    #stepProgress {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 10px;
+    }
+    #stepProgressTrack {
+      position: absolute;
+      left: 3px;
+      right: 3px;
+      top: 50%;
+      height: 2px;
+      background: rgba(255, 255, 255, 0.18);
+      transform: translateY(-50%);
+    }
+    #stepProgressFill {
+      position: absolute;
+      left: 3px;
+      top: 50%;
+      height: 2px;
+      width: 0%;
+      background: #f4d078;
+      transform: translateY(-50%);
+    }
+    .pdot {
+      position: relative;
+      z-index: 2;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.25);
+    }
+    .pdot.done {
+      background: #f4d078;
+    }
+    .pdot.active {
+      width: 8px;
+      height: 8px;
+      background: #ffe08a;
+      box-shadow: 0 0 8px rgba(244, 208, 120, 0.95);
+    }
+
+    /* Outro Summary Card + CTA (25.0s - 30.0s) */
+    #outroSummary {
+      position: absolute;
+      top: 9.5%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 88%;
+      padding: 16px 18px;
+      border-radius: 18px;
+      background: rgba(16, 15, 13, 0.78);
+      border: 1px solid rgba(255, 224, 160, 0.2);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(14px);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: repeat(5, auto);
+      grid-auto-flow: column;
+      gap: 7px 14px;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 30;
+    }
+    .sum-item {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.94);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sum-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 10.5px;
+      color: #f4d078;
+      font-weight: 700;
+    }
+    #outroCta {
+      position: absolute;
+      bottom: 16%;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 13px 32px;
+      border-radius: 16px;
+      background: rgba(18, 17, 14, 0.82);
+      border: 1px solid rgba(244, 208, 120, 0.35);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55), 0 0 28px rgba(244, 208, 120, 0.16);
+      backdrop-filter: blur(14px);
+      font-size: 27px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      color: #ffffff;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 30;
+    }
+    #outroCta span {
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      color: #f4d078;
+      margin-left: 6px;
+      letter-spacing: 0.04em;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="webgl"></canvas>
+    <div id="wipeLine"></div>
+    <div id="pillBefore" class="ba-pill">sebelum</div>
+    <div id="pillAfter" class="ba-pill">sesudah</div>
+
+    <!-- Hook Card -->
+    <div id="hookCard">
+      <div id="hookTitle">Berhenti nulis prompt</div>
+      <div id="hookSearchPill">
+        <svg id="hookSearchIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="M20 20l-3.5-3.5"></path>
+        </svg>
+        <span id="hookPromptText">“bikin sinematik”<span id="hookStrike"></span></span>
+      </div>
+    </div>
+
+    <!-- 10-Step Breakdown HUD -->
+    <div id="stepCard">
+      <div id="stepCounter">01 / 10</div>
+      <div id="stepTitle">Noise</div>
+      <div id="stepAccent">Prosedural</div>
+      <div id="stepSpec">Tekstur Noise → Warna Dasar</div>
+      <div id="stepProgress">
+        <div id="stepProgressTrack"></div>
+        <div id="stepProgressFill"></div>
+      </div>
+    </div>
+
+    <!-- Outro Summary & CTA -->
+    <div id="outroSummary"></div>
+    <div id="outroCta">Komen <span>NOVA</span></div>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./node_modules/three/build/three.module.js",
+        "three/addons/": "./node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+
+    // =========================================================================
+    // 1. DETERMINISTIC SEEDED RNG & PROCEDURAL TEXTURES
+    // =========================================================================
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function () {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function makeWoodTextures() {
+      const w = 512, h = 512;
+      const cCol = document.createElement('canvas'); cCol.width = w; cCol.height = h;
+      const cBmp = document.createElement('canvas'); cBmp.width = w; cBmp.height = h;
+      const cRgh = document.createElement('canvas'); cRgh.width = w; cRgh.height = h;
+      const ctxC = cCol.getContext('2d');
+      const ctxB = cBmp.getContext('2d');
+      const ctxR = cRgh.getContext('2d');
+      const rand = mulberry32(101);
+
+      const planks = 8;
+      const pw = w / planks;
+      for (let i = 0; i < planks; i++) {
+        const x = i * pw;
+        const baseH = 26 + rand() * 8;
+        const baseS = 36 + rand() * 12;
+        const baseL = 22 + rand() * 8;
+        ctxC.fillStyle = `hsl(${baseH}, ${baseS}%, ${baseL}%)`;
+        ctxC.fillRect(x, 0, pw, h);
+
+        const rVal = Math.floor(85 + rand() * 75);
+        ctxR.fillStyle = `rgb(${rVal},${rVal},${rVal})`;
+        ctxR.fillRect(x, 0, pw, h);
+
+        ctxB.fillStyle = '#909090';
+        ctxB.fillRect(x, 0, pw, h);
+
+        // Wood grain lines
+        for (let g = 0; g < 46; g++) {
+          const gx = x + rand() * pw;
+          ctxC.fillStyle = rand() > 0.5 ? 'rgba(30,15,6,0.22)' : 'rgba(215,155,95,0.10)';
+          ctxC.fillRect(gx, 0, 1 + rand() * 2, h);
+          ctxB.fillStyle = rand() > 0.5 ? 'rgba(40,40,40,0.35)' : 'rgba(215,215,215,0.25)';
+          ctxB.fillRect(gx, 0, 1.5, h);
+          ctxR.fillStyle = rand() > 0.5 ? 'rgba(220,220,220,0.22)' : 'rgba(45,45,45,0.22)';
+          ctxR.fillRect(gx, 0, 2, h);
+        }
+        // Plank seam
+        ctxC.fillStyle = 'rgba(12,6,3,0.75)';
+        ctxC.fillRect(x, 0, 2, h);
+        ctxB.fillStyle = '#181818';
+        ctxB.fillRect(x, 0, 3, h);
+        // Cross joints
+        const jy = Math.floor((rand() * 0.7 + 0.15) * h);
+        ctxC.fillRect(x, jy, pw, 2);
+        ctxB.fillRect(x, jy, pw, 3);
+      }
+
+      const map = new THREE.CanvasTexture(cCol);
+      const bumpMap = new THREE.CanvasTexture(cBmp);
+      const roughnessMap = new THREE.CanvasTexture(cRgh);
+      [map, bumpMap, roughnessMap].forEach((t) => {
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(2, 2);
+      });
+      map.colorSpace = THREE.SRGBColorSpace;
+      return { map, bumpMap, roughnessMap };
+    }
+
+    function makeConcreteTextures() {
+      const w = 512, h = 512;
+      const cCol = document.createElement('canvas'); cCol.width = w; cCol.height = h;
+      const cBmp = document.createElement('canvas'); cBmp.width = w; cBmp.height = h;
+      const ctxC = cCol.getContext('2d');
+      const ctxB = cBmp.getContext('2d');
+      const rand = mulberry32(202);
+
+      ctxC.fillStyle = '#252b32';
+      ctxC.fillRect(0, 0, w, h);
+      ctxB.fillStyle = '#808080';
+      ctxB.fillRect(0, 0, w, h);
+
+      // Soft procedural blotches
+      for (let i = 0; i < 600; i++) {
+        const x = rand() * w, y = rand() * h, r = 6 + rand() * 38;
+        const v = Math.floor(24 + rand() * 32);
+        ctxC.fillStyle = `rgba(${v},${v + 5},${v + 10},0.16)`;
+        ctxC.beginPath(); ctxC.arc(x, y, r, 0, Math.PI * 2); ctxC.fill();
+        const bv = Math.floor(80 + rand() * 95);
+        ctxB.fillStyle = `rgba(${bv},${bv},${bv},0.20)`;
+        ctxB.beginPath(); ctxB.arc(x, y, r * 0.6, 0, Math.PI * 2); ctxB.fill();
+      }
+      // Subtle architectural concrete grid seams
+      ctxC.strokeStyle = 'rgba(10,14,18,0.45)';
+      ctxC.lineWidth = 2;
+      ctxB.strokeStyle = '#262626';
+      ctxB.lineWidth = 3;
+      for (let y = 128; y < h; y += 128) {
+        ctxC.beginPath(); ctxC.moveTo(0, y); ctxC.lineTo(w, y); ctxC.stroke();
+        ctxB.beginPath(); ctxB.moveTo(0, y); ctxB.lineTo(w, y); ctxB.stroke();
+      }
+      const map = new THREE.CanvasTexture(cCol);
+      const bumpMap = new THREE.CanvasTexture(cBmp);
+      map.colorSpace = THREE.SRGBColorSpace;
+      return { map, bumpMap };
+    }
+
+    function makeNovaSignTexture(glow) {
+      const c = document.createElement('canvas');
+      c.width = 1024; c.height = 384;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = glow ? '#10141b' : '#2b3038';
+      ctx.fillRect(0, 0, c.width, c.height);
+
+      // Subtle frame border
+      ctx.strokeStyle = glow ? 'rgba(255, 200, 105, 0.7)' : 'rgba(160, 170, 180, 0.35)';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(20, 20, c.width - 40, c.height - 40);
+
+      // NOVA text
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      if (glow) {
+        ctx.shadowColor = '#ffb44c';
+        ctx.shadowBlur = 34;
+        ctx.fillStyle = '#fff3d4';
+      } else {
+        ctx.fillStyle = '#c8ced6';
+      }
+      ctx.font = '900 176px "Segoe UI", Inter, Arial, sans-serif';
+      ctx.fillText('NOVA', c.width / 2, 168);
+
+      // Sub-label
+      ctx.shadowBlur = glow ? 18 : 0;
+      ctx.shadowColor = '#2dd4bf';
+      ctx.fillStyle = glow ? '#5eead4' : '#8b95a2';
+      ctx.font = '700 44px ui-monospace, monospace';
+      ctx.fillText('AI  STUDIO  LAB', c.width / 2, 294);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function makeScreenTexture(variant) {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#09111a';
+      ctx.fillRect(0, 0, 512, 256);
+
+      // Header bar
+      ctx.fillStyle = '#132030';
+      ctx.fillRect(0, 0, 512, 28);
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath(); ctx.arc(16, 14, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#14b8a6';
+      ctx.beginPath(); ctx.arc(32, 14, 5, 0, Math.PI * 2); ctx.fill();
+
+      if (variant === 0) {
+        // Neural waveform + metrics
+        ctx.strokeStyle = '#2dd4bf';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (let x = 24; x < 488; x += 6) {
+          const y = 110 + Math.sin(x * 0.045) * 32 + Math.cos(x * 0.11) * 14;
+          if (x === 24) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        for (let x = 24; x < 488; x += 6) {
+          const y = 175 + Math.cos(x * 0.035) * 24;
+          if (x === 24) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        ctx.fillStyle = '#e2f1ff';
+        ctx.font = '700 18px monospace';
+        ctx.fillText('NOVA CORE v4.2 // RENDER READY', 24, 56);
+      } else {
+        // Code lines
+        const colors = ['#5eead4', '#fbbf24', '#93c5fd', '#cbd5e1', '#f472b6'];
+        const rand = mulberry32(404);
+        for (let i = 0; i < 12; i++) {
+          const y = 46 + i * 16;
+          const indent = Math.floor(rand() * 4) * 18;
+          ctx.fillStyle = colors[i % colors.length];
+          ctx.fillRect(24 + indent, y, 60 + rand() * 180, 7);
+          ctx.fillStyle = 'rgba(255,255,255,0.22)';
+          ctx.fillRect(260 + rand() * 40, y, 40 + rand() * 120, 7);
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function makeSmokeTexture() {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 128;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(64, 64, 6, 64, 64, 62);
+      g.addColorStop(0, 'rgba(255,250,242,0.55)');
+      g.addColorStop(0.45, 'rgba(220,235,245,0.25)');
+      g.addColorStop(1, 'rgba(200,220,240,0.0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 128, 128);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function makeWaterNormalTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#8080ff';
+      ctx.fillRect(0, 0, 256, 256);
+      const rand = mulberry32(707);
+      for (let i = 0; i < 42; i++) {
+        const x = rand() * 256, y = rand() * 256, r = 10 + rand() * 28;
+        ctx.strokeStyle = 'rgba(190,210,255,0.45)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3, 1.5);
+      return tex;
+    }
+
+    // =========================================================================
+    // 2. THREE.JS RENDERER, SCENE, CAMERA, POST-PROCESSING
+    // =========================================================================
+    const canvas = document.getElementById('webgl');
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      powerPreference: 'high-performance',
+      preserveDrawingBuffer: true
+    });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color('#0b161d');
+    scene.fog = new THREE.FogExp2('#0b161d', 0.032);
+
+    const camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.1, 80);
+    camera.position.set(7.8, 6.2, 8.6);
+    camera.lookAt(0, 1.2, 0);
+
+    // Post-processing composer (for full cinematic pass)
+    const composer = new EffectComposer(renderer);
+    const renderPass = new RenderPass(scene, camera);
+    composer.addPass(renderPass);
+
+    const bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(window.innerWidth, window.innerHeight),
+      0.55, // strength
+      0.45, // radius
+      0.72  // threshold
+    );
+    composer.addPass(bloomPass);
+
+    // Custom Tilt-Shift Depth of Field + Teal/Amber Color Grade + Vignette Shader
+    const CinematicShader = {
+      uniforms: {
+        tDiffuse: { value: null },
+        uDofAmount: { value: 0.0 },
+        uFocusY: { value: 0.48 },
+        uGradeAmount: { value: 0.0 },
+        uResolution: { value: new THREE.Vector2(window.innerWidth, window.innerHeight) }
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D tDiffuse;
+        uniform float uDofAmount;
+        uniform float uFocusY;
+        uniform float uGradeAmount;
+        uniform vec2 uResolution;
+        varying vec2 vUv;
+
+        vec3 acesToneMap(vec3 x) {
+          const float a = 2.51;
+          const float b = 0.03;
+          const float c = 2.43;
+          const float d = 0.59;
+          const float e = 0.14;
+          return clamp((x * (a * x + b)) / (x * (c * x + d) + e), 0.0, 1.0);
+        }
+
+        void main() {
+          vec4 col = texture2D(tDiffuse, vUv);
+
+          // Tilt-Shift Miniature Depth of Field (Step 09)
+          if (uDofAmount > 0.001) {
+            float dist = abs(vUv.y - uFocusY);
+            float blur = smoothstep(0.16, 0.48, dist) * uDofAmount * 3.4;
+            if (blur > 0.05) {
+              vec2 texel = blur / uResolution;
+              vec4 acc = col * 0.22;
+              acc += texture2D(tDiffuse, vUv + vec2( texel.x,  texel.y)) * 0.11;
+              acc += texture2D(tDiffuse, vUv + vec2(-texel.x,  texel.y)) * 0.11;
+              acc += texture2D(tDiffuse, vUv + vec2( texel.x, -texel.y)) * 0.11;
+              acc += texture2D(tDiffuse, vUv + vec2(-texel.x, -texel.y)) * 0.11;
+              acc += texture2D(tDiffuse, vUv + vec2( 2.0 * texel.x, 0.0)) * 0.085;
+              acc += texture2D(tDiffuse, vUv + vec2(-2.0 * texel.x, 0.0)) * 0.085;
+              acc += texture2D(tDiffuse, vUv + vec2(0.0,  2.0 * texel.y)) * 0.085;
+              acc += texture2D(tDiffuse, vUv + vec2(0.0, -2.0 * texel.y)) * 0.085;
+              col = acc;
+            }
+          }
+
+          // Safe HDR ACES tone-mapping + gamma before grading (prevents color inversion on bloom)
+          vec3 ldr = acesToneMap(max(col.rgb, vec3(0.0)) * 1.15);
+          ldr = pow(ldr, vec3(1.0 / 2.2));
+
+          // Teal Shadows + Amber Highlights Color Grade + Vignette (Step 10)
+          if (uGradeAmount > 0.001) {
+            float lum = dot(ldr, vec3(0.299, 0.587, 0.114));
+            vec3 tealShadow = vec3(-0.02, 0.06, 0.10);
+            vec3 amberHigh  = vec3(0.10, 0.05, -0.04);
+            vec3 graded = clamp(
+              ldr
+                + tealShadow * (1.0 - smoothstep(0.0, 0.50, lum)) * 0.75
+                + amberHigh  * smoothstep(0.38, 0.92, lum) * 0.55,
+              0.0, 1.0
+            );
+            // Safe S-curve contrast on [0,1] LDR values
+            graded = mix(graded, graded * graded * (3.0 - 2.0 * graded), 0.16);
+            // Soft cinematic vignette
+            vec2 vigUv = vUv - 0.5;
+            float vig = 1.0 - dot(vigUv, vigUv) * 0.48;
+            graded *= clamp(vig, 0.65, 1.0);
+            ldr = mix(ldr, graded, uGradeAmount);
+          }
+
+          gl_FragColor = vec4(clamp(ldr, 0.0, 1.0), 1.0);
+        }
+      `
+    };
+    const cinematicPass = new ShaderPass(CinematicShader);
+    composer.addPass(cinematicPass);
+
+    // =========================================================================
+    // 3. BUILD THE "NOVA" AI STUDIO MINIATURE DIORAMA
+    // =========================================================================
+    const woodTex = makeWoodTextures();
+    const concreteTex = makeConcreteTextures();
+    const novaTexOn = makeNovaSignTexture(true);
+    const novaTexOff = makeNovaSignTexture(false);
+    const screenTex0 = makeScreenTexture(0);
+    const screenTex1 = makeScreenTexture(1);
+    const waterNormalTex = makeWaterNormalTexture();
+    const smokeTex = makeSmokeTexture();
+
+    const diorama = new THREE.Group();
+    scene.add(diorama);
+
+    // Materials with step-switchable references
+    const matPlinth = new THREE.MeshStandardMaterial({ color: '#1b1e23', roughness: 0.75, metalness: 0.15 });
+    const matFloor = new THREE.MeshStandardMaterial({
+      color: '#b89474',
+      map: woodTex.map,
+      bumpMap: woodTex.bumpMap,
+      bumpScale: 0.055,
+      roughnessMap: woodTex.roughnessMap,
+      roughness: 0.42,
+      metalness: 0.05
+    });
+    const matWall = new THREE.MeshStandardMaterial({
+      color: '#4a5562',
+      map: concreteTex.map,
+      bumpMap: concreteTex.bumpMap,
+      bumpScale: 0.045,
+      roughness: 0.85,
+      metalness: 0.04
+    });
+    const matSlat = new THREE.MeshStandardMaterial({
+      color: '#8f5d38',
+      map: woodTex.map,
+      bumpMap: woodTex.bumpMap,
+      bumpScale: 0.035,
+      roughness: 0.52,
+      metalness: 0.05
+    });
+    const matDeskTop = new THREE.MeshStandardMaterial({
+      color: '#7c4f31',
+      map: woodTex.map,
+      bumpMap: woodTex.bumpMap,
+      bumpScale: 0.03,
+      roughnessMap: woodTex.roughnessMap,
+      roughness: 0.28,
+      metalness: 0.08
+    });
+    const matDarkMetal = new THREE.MeshStandardMaterial({
+      color: '#1b2028',
+      roughness: 0.32,
+      metalness: 0.82
+    });
+    const matBrass = new THREE.MeshStandardMaterial({
+      color: '#d4a359',
+      roughness: 0.24,
+      metalness: 0.88
+    });
+    const matNovaSign = new THREE.MeshStandardMaterial({
+      map: novaTexOn,
+      emissiveMap: novaTexOn,
+      emissive: new THREE.Color('#ffbe66'),
+      emissiveIntensity: 1.55,
+      roughness: 0.3,
+      metalness: 0.2
+    });
+    const matScreen0 = new THREE.MeshStandardMaterial({
+      map: screenTex0,
+      emissiveMap: screenTex0,
+      emissive: new THREE.Color('#7ce8df'),
+      emissiveIntensity: 1.35,
+      roughness: 0.14,
+      metalness: 0.1
+    });
+    const matScreen1 = new THREE.MeshStandardMaterial({
+      map: screenTex1,
+      emissiveMap: screenTex1,
+      emissive: new THREE.Color('#ffcf86'),
+      emissiveIntensity: 1.15,
+      roughness: 0.14,
+      metalness: 0.1
+    });
+    const matLampGlow = new THREE.MeshStandardMaterial({
+      color: '#fff4d4',
+      emissive: new THREE.Color('#ffb347'),
+      emissiveIntensity: 3.2,
+      roughness: 0.2
+    });
+    const matCoveGlow = new THREE.MeshStandardMaterial({
+      color: '#ffdfaa',
+      emissive: new THREE.Color('#ffaa3b'),
+      emissiveIntensity: 2.2,
+      roughness: 0.3
+    });
+    const matHoloCore = new THREE.MeshPhysicalMaterial({
+      color: '#2dd4bf',
+      emissive: new THREE.Color('#14b8a6'),
+      emissiveIntensity: 1.9,
+      roughness: 0.1,
+      metalness: 0.15,
+      transparent: true,
+      opacity: 0.86
+    });
+    const matHoloRing = new THREE.MeshStandardMaterial({
+      color: '#f5c26b',
+      emissive: new THREE.Color('#f59e0b'),
+      emissiveIntensity: 1.7,
+      roughness: 0.2,
+      metalness: 0.8
+    });
+    const matWater = new THREE.MeshPhysicalMaterial({
+      color: '#155e68',
+      roughness: 0.06,
+      metalness: 0.32,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.05,
+      normalMap: waterNormalTex,
+      normalScale: new THREE.Vector2(0.55, 0.55),
+      transparent: true,
+      opacity: 0.90
+    });
+    const matWaterFlat = new THREE.MeshStandardMaterial({
+      color: '#8ecae6',
+      roughness: 0.65,
+      metalness: 0.0
+    });
+    const matGlass = new THREE.MeshPhysicalMaterial({
+      color: '#7cc7d9',
+      roughness: 0.08,
+      metalness: 0.25,
+      clearcoat: 0.9,
+      transparent: true,
+      opacity: 0.28
+    });
+    const matSoil = new THREE.MeshStandardMaterial({
+      color: '#4c6632',
+      roughness: 0.92
+    });
+
+    // --- Plinth & Floor ---
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.45, 6.2), matPlinth);
+    plinth.position.set(0, -0.225, 0);
+    plinth.receiveShadow = true;
+    diorama.add(plinth);
+
+    const floor = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.14, 4.4), matFloor);
+    floor.position.set(0.65, 0.07, -0.45);
+    floor.receiveShadow = true;
+    diorama.add(floor);
+
+    // --- Back Wall (Z = -2.65) ---
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(5.1, 3.6, 0.24), matWall);
+    backWall.position.set(0.55, 1.8, -2.65);
+    backWall.receiveShadow = true;
+    backWall.castShadow = true;
+    diorama.add(backWall);
+
+    // Acoustic wooden slats on back wall
+    for (let i = 0; i < 20; i++) {
+      const slat = new THREE.Mesh(new THREE.BoxGeometry(0.11, 3.35, 0.08), matSlat);
+      slat.position.set(-1.55 + i * 0.22, 1.82, -2.50);
+      slat.castShadow = true;
+      slat.receiveShadow = true;
+      diorama.add(slat);
+    }
+
+    // Ceiling header beam + warm cove strip
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(5.1, 0.22, 0.65), matDarkMetal);
+    beam.position.set(0.55, 3.52, -2.42);
+    beam.castShadow = true;
+    diorama.add(beam);
+
+    const coveStrip = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.05, 0.06), matCoveGlow);
+    coveStrip.position.set(0.55, 3.39, -2.38);
+    diorama.add(coveStrip);
+
+    // --- Signature NOVA Sign on Back Wall ---
+    const signFrame = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.9, 0.10), matDarkMetal);
+    signFrame.position.set(0.55, 2.55, -2.42);
+    signFrame.castShadow = true;
+    diorama.add(signFrame);
+
+    const signFace = new THREE.Mesh(new THREE.PlaneGeometry(2.22, 0.80), matNovaSign);
+    signFace.position.set(0.55, 2.55, -2.365);
+    diorama.add(signFace);
+
+    // --- Left Industrial Window Wall (X = -1.85) ---
+    const leftWallBottom = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.65, 4.6), matWall);
+    leftWallBottom.position.set(-1.85, 0.325, -0.45);
+    leftWallBottom.receiveShadow = true; leftWallBottom.castShadow = true;
+    diorama.add(leftWallBottom);
+
+    const leftWallTop = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.45, 4.6), matWall);
+    leftWallTop.position.set(-1.85, 3.38, -0.45);
+    leftWallTop.castShadow = true;
+    diorama.add(leftWallTop);
+
+    // Window mullions
+    [-2.55, -1.15, 0.25, 1.72].forEach((zPos) => {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, 2.65, 0.10), matDarkMetal);
+      post.position.set(-1.85, 1.92, zPos);
+      post.castShadow = true;
+      diorama.add(post);
+    });
+    [1.35, 2.35].forEach((yPos) => {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 4.35), matDarkMetal);
+      bar.position.set(-1.85, yPos, -0.42);
+      diorama.add(bar);
+    });
+
+    const windowGlass = new THREE.Mesh(new THREE.PlaneGeometry(4.3, 2.55), matGlass);
+    windowGlass.rotation.y = Math.PI / 2;
+    windowGlass.position.set(-1.85, 1.92, -0.42);
+    diorama.add(windowGlass);
+
+    // --- Distant Misty Cyberpunk City Skyline outside window ---
+    const skylineGroup = new THREE.Group();
+    const randCity = mulberry32(808);
+    const matBuilding = new THREE.MeshStandardMaterial({ color: '#10212b', roughness: 0.9 });
+    const matCityWin = new THREE.MeshBasicMaterial({ color: '#ffbd59' });
+    const matCityTeal = new THREE.MeshBasicMaterial({ color: '#2dd4bf' });
+    for (let i = 0; i < 14; i++) {
+      const bh = 2.2 + randCity() * 4.5;
+      const bw = 0.7 + randCity() * 0.9;
+      const b = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bw), matBuilding);
+      b.position.set(-5.8 - randCity() * 4.5, bh * 0.5 - 1.2, -5.0 + i * 0.95);
+      skylineGroup.add(b);
+      for (let w = 0; w < 6; w++) {
+        const win = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.14, 0.14),
+          randCity() > 0.35 ? matCityWin : matCityTeal
+        );
+        win.rotation.y = Math.PI / 2;
+        win.position.set(b.position.x + bw * 0.51, 0.4 + randCity() * (bh - 0.8), b.position.z + (randCity() - 0.5) * bw * 0.6);
+        skylineGroup.add(win);
+      }
+    }
+    diorama.add(skylineGroup);
+
+    // --- Studio Desk & AI Workstation ---
+    const deskGroup = new THREE.Group();
+    deskGroup.position.set(0.55, 0.14, -1.25);
+    diorama.add(deskGroup);
+
+    const deskTop = new THREE.Mesh(new THREE.BoxGeometry(3.25, 0.10, 1.28), matDeskTop);
+    deskTop.position.set(0, 0.84, 0);
+    deskTop.castShadow = true; deskTop.receiveShadow = true;
+    deskGroup.add(deskTop);
+
+    // Under-desk warm LED strip
+    const deskLed = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.035, 0.04), matCoveGlow);
+    deskLed.position.set(0, 0.78, -0.58);
+    deskGroup.add(deskLed);
+
+    // Desk legs
+    [-1.45, 1.45].forEach((lx) => {
+      const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.82, 1.05), matDarkMetal);
+      leg.position.set(lx, 0.41, 0);
+      leg.castShadow = true;
+      deskGroup.add(leg);
+    });
+
+    // Dual Monitors
+    const monLeft = new THREE.Group();
+    monLeft.position.set(-0.78, 1.28, -0.26);
+    monLeft.rotation.y = 0.24;
+    const monFrameL = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.62, 0.05), matDarkMetal);
+    monFrameL.castShadow = true;
+    const monDispL = new THREE.Mesh(new THREE.PlaneGeometry(1.12, 0.56), matScreen0);
+    monDispL.position.z = 0.028;
+    const monStandL = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.34, 0.08), matDarkMetal);
+    monStandL.position.set(0, -0.32, -0.02);
+    monLeft.add(monFrameL, monDispL, monStandL);
+    deskGroup.add(monLeft);
+
+    const monRight = new THREE.Group();
+    monRight.position.set(0.84, 1.25, -0.24);
+    monRight.rotation.y = -0.26;
+    const monFrameR = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.58, 0.05), matDarkMetal);
+    monFrameR.castShadow = true;
+    const monDispR = new THREE.Mesh(new THREE.PlaneGeometry(1.00, 0.52), matScreen1);
+    monDispR.position.z = 0.028;
+    const monStandR = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.32, 0.08), matDarkMetal);
+    monStandR.position.set(0, -0.30, -0.02);
+    monRight.add(monFrameR, monDispR, monStandR);
+    deskGroup.add(monRight);
+
+    // Centerpiece NOVA Hologram Emitter
+    const holoBase = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.30, 0.09, 24), matBrass);
+    holoBase.position.set(0.02, 0.935, 0.06);
+    holoBase.castShadow = true;
+    deskGroup.add(holoBase);
+
+    const holoGroup = new THREE.Group();
+    holoGroup.position.set(0.02, 1.38, 0.06);
+    const holoCore = new THREE.Mesh(new THREE.IcosahedronGeometry(0.21, 1), matHoloCore);
+    const holoWire = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(0.24, 1),
+      new THREE.MeshBasicMaterial({ color: '#5eead4', wireframe: true, transparent: true, opacity: 0.55 })
+    );
+    const holoRing1 = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.016, 12, 48), matHoloRing);
+    const holoRing2 = new THREE.Mesh(new THREE.TorusGeometry(0.41, 0.012, 12, 48), matHoloCore);
+    holoRing2.rotation.x = Math.PI / 2.5;
+    holoGroup.add(holoCore, holoWire, holoRing1, holoRing2);
+    deskGroup.add(holoGroup);
+
+    // Keyboard & Mouse
+    const kb = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.03, 0.22), matDarkMetal);
+    kb.position.set(-0.08, 0.905, 0.36);
+    deskGroup.add(kb);
+    const mouse = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.03, 0.14), matDarkMetal);
+    mouse.position.set(0.36, 0.905, 0.36);
+    deskGroup.add(mouse);
+
+    // Warm Articulated Brass Desk Lamp (right side of desk)
+    const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.04, 18), matBrass);
+    lampBase.position.set(1.36, 0.91, 0.16);
+    deskGroup.add(lampBase);
+    const lampArm1 = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.58, 10), matDarkMetal);
+    lampArm1.position.set(1.38, 1.18, 0.14);
+    lampArm1.rotation.z = 0.22;
+    deskGroup.add(lampArm1);
+    const lampHead = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.22, 18), matBrass);
+    lampHead.position.set(1.24, 1.46, 0.14);
+    lampHead.rotation.z = -0.55;
+    lampHead.castShadow = true;
+    deskGroup.add(lampHead);
+    const lampBulb = new THREE.Mesh(new THREE.SphereGeometry(0.065, 12, 12), matLampGlow);
+    lampBulb.position.set(1.20, 1.40, 0.14);
+    deskGroup.add(lampBulb);
+
+    // Steaming Ceramic Coffee Mug (left-front of desk)
+    const mug = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.075, 0.068, 0.15, 18),
+      new THREE.MeshStandardMaterial({ color: '#e6dfd5', roughness: 0.22, metalness: 0.05 })
+    );
+    mug.position.set(-0.92, 0.965, 0.32);
+    mug.castShadow = true;
+    deskGroup.add(mug);
+
+    // Cozy Floor Lamp (back-right corner)
+    const fLampPole = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.035, 2.35, 12), matBrass);
+    fLampPole.position.set(2.55, 1.32, -2.05);
+    diorama.add(fLampPole);
+    const fLampShade = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.30, 0.44, 20), matLampGlow);
+    fLampShade.position.set(2.55, 2.48, -2.05);
+    diorama.add(fLampShade);
+
+    // Stylized Designer Chair
+    const chair = new THREE.Group();
+    chair.position.set(0.45, 0.14, 0.05);
+    chair.rotation.y = 0.35;
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.12, 0.68), new THREE.MeshStandardMaterial({ color: '#2b323c', roughness: 0.82 }));
+    seat.position.y = 0.56; seat.castShadow = true;
+    const backrest = new THREE.Mesh(new THREE.BoxGeometry(0.70, 0.72, 0.12), new THREE.MeshStandardMaterial({ color: '#2b323c', roughness: 0.82 }));
+    backrest.position.set(0, 0.96, 0.30); backrest.castShadow = true;
+    const chairStem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.45, 12), matDarkMetal);
+    chairStem.position.y = 0.28;
+    const chairBase = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.38, 0.05, 6), matDarkMetal);
+    chairBase.position.y = 0.06;
+    chair.add(seat, backrest, chairStem, chairBase);
+    diorama.add(chair);
+
+    // --- Front/Left Moss Planter Strip + Wet Reflecting Pool (Steps 04 & 06) ---
+    // Soil bed along front & left edge
+    const mossBedFront = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.24, 0.72), matSoil);
+    mossBedFront.position.set(0.15, 0.12, 1.92);
+    mossBedFront.receiveShadow = true;
+    diorama.add(mossBedFront);
+
+    const mossBedLeft = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.24, 4.4), matSoil);
+    mossBedLeft.position.set(-2.35, 0.12, -0.45);
+    mossBedLeft.receiveShadow = true;
+    diorama.add(mossBedLeft);
+
+    // Wet Reflecting Canal / Rain Pool in front foreground (Z = 2.65)
+    const poolBasin = new THREE.Mesh(
+      new THREE.BoxGeometry(6.1, 0.14, 0.95),
+      new THREE.MeshStandardMaterial({ color: '#0d262c', roughness: 0.85 })
+    );
+    poolBasin.position.set(0, 0.02, 2.62);
+    diorama.add(poolBasin);
+
+    const waterMesh = new THREE.Mesh(new THREE.PlaneGeometry(6.0, 0.88, 32, 8), matWater);
+    waterMesh.rotation.x = -Math.PI / 2;
+    waterMesh.position.set(0, 0.15, 2.62);
+    diorama.add(waterMesh);
+
+    // Smooth wet pebbles along moss/water edge
+    const pebbleMat = new THREE.MeshStandardMaterial({ color: '#6b7075', roughness: 0.35, metalness: 0.08 });
+    const randPeb = mulberry32(303);
+    for (let i = 0; i < 36; i++) {
+      const r = 0.07 + randPeb() * 0.14;
+      const peb = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 1), pebbleMat);
+      peb.scale.set(1.2, 0.55, 0.95);
+      peb.position.set(-2.7 + randPeb() * 5.4, 0.14 + randPeb() * 0.04, 2.18 + randPeb() * 0.65);
+      peb.rotation.set(randPeb() * 3, randPeb() * 3, randPeb() * 3);
+      peb.castShadow = true; peb.receiveShadow = true;
+      diorama.add(peb);
+    }
+
+    // --- Step 04: Instanced Moss & Foliage Scattering (3,600+ blades) ---
+    const MOSS_COUNT = 3600;
+    const mossGeo = new THREE.ConeGeometry(0.032, 0.14, 4);
+    mossGeo.translate(0, 0.07, 0);
+    const mossMat = new THREE.MeshStandardMaterial({
+      color: '#ffffff',
+      roughness: 0.78,
+      metalness: 0.02
+    });
+    const mossInst = new THREE.InstancedMesh(mossGeo, mossMat, MOSS_COUNT);
+    mossInst.castShadow = true;
+    mossInst.receiveShadow = true;
+    const dummy = new THREE.Object3D();
+    const color = new THREE.Color();
+    const randMoss = mulberry32(505);
+    for (let i = 0; i < MOSS_COUNT; i++) {
+      let mx, mz, my = 0.22;
+      if (i < 2200) {
+        // Front moss strip
+        mx = -2.55 + randMoss() * 5.4;
+        mz = 1.60 + randMoss() * 0.65;
+      } else {
+        // Left balcony moss strip
+        mx = -2.65 + randMoss() * 0.60;
+        mz = -2.55 + randMoss() * 4.2;
+      }
+      dummy.position.set(mx, my, mz);
+      dummy.rotation.set((randMoss() - 0.5) * 0.5, randMoss() * Math.PI * 2, (randMoss() - 0.5) * 0.5);
+      const s = 0.55 + randMoss() * 1.15;
+      dummy.scale.set(s, s * (0.7 + randMoss() * 0.8), s);
+      dummy.updateMatrix();
+      mossInst.setMatrixAt(i, dummy.matrix);
+      color.setHSL(0.24 + (randMoss() - 0.5) * 0.07, 0.58 + randMoss() * 0.22, 0.24 + randMoss() * 0.22);
+      mossInst.setColorAt(i, color);
+    }
+    mossInst.instanceMatrix.needsUpdate = true;
+    mossInst.instanceColor.needsUpdate = true;
+    diorama.add(mossInst);
+
+    // --- Step 08: Volumetric Steam & Atmospheric Rain ---
+    const steamGroup = new THREE.Group();
+    const steamPuffs = [];
+    const randSteam = mulberry32(606);
+    for (let i = 0; i < 22; i++) {
+      const spMat = new THREE.SpriteMaterial({
+        map: smokeTex,
+        transparent: true,
+        opacity: 0.42,
+        depthWrite: false,
+        color: i < 14 ? '#fff4e0' : '#7ee8df'
+      });
+      const sp = new THREE.Sprite(spMat);
+      steamGroup.add(sp);
+      steamPuffs.push({
+        sprite: sp,
+        phase: randSteam(),
+        speed: 0.24 + randSteam() * 0.16,
+        origin: i < 14 ? new THREE.Vector3(-0.37, 1.20, -0.93) : new THREE.Vector3(0.57, 1.48, -1.19),
+        driftX: (randSteam() - 0.5) * 0.28,
+        driftZ: (randSteam() - 0.5) * 0.22,
+        baseScale: i < 14 ? 0.30 : 0.48
+      });
+    }
+    diorama.add(steamGroup);
+
+    // Rain streaks outside the left window
+    const rainGroup = new THREE.Group();
+    const rainDrops = [];
+    const rainMat = new THREE.MeshBasicMaterial({ color: '#9de8f5', transparent: true, opacity: 0.45 });
+    const rainGeo = new THREE.BoxGeometry(0.012, 0.34, 0.012);
+    const randRain = mulberry32(909);
+    for (let i = 0; i < 75; i++) {
+      const drop = new THREE.Mesh(rainGeo, rainMat);
+      const rx = -2.05 - randRain() * 2.2;
+      const rz = -2.8 + randRain() * 5.6;
+      const phase = randRain();
+      rainGroup.add(drop);
+      rainDrops.push({ mesh: drop, x: rx, z: rz, phase, speed: 1.4 + randRain() * 0.9 });
+    }
+    diorama.add(rainGroup);
+
+    // =========================================================================
+    // 4. LIGHTING RIG (Toggleable per Step)
+    // =========================================================================
+    // Flat Before-state lighting
+    const flatAmbient = new THREE.AmbientLight('#d8e2ec', 1.45);
+    scene.add(flatAmbient);
+
+    // Cinematic Key Light (Step 02)
+    const hemiLight = new THREE.HemisphereLight('#5cb8d1', '#1a1510', 0.55);
+    scene.add(hemiLight);
+
+    const keyLight = new THREE.DirectionalLight('#ffd7a3', 2.4);
+    keyLight.position.set(5.5, 8.2, 4.8);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.set(1024, 1024);
+    keyLight.shadow.camera.near = 1;
+    keyLight.shadow.camera.far = 22;
+    keyLight.shadow.camera.left = -5.5;
+    keyLight.shadow.camera.right = 5.5;
+    keyLight.shadow.camera.top = 5.5;
+    keyLight.shadow.camera.bottom = -5.5;
+    keyLight.shadow.bias = -0.0005;
+    scene.add(keyLight);
+
+    // Cool Teal Rim / Moonlight through window
+    const rimLight = new THREE.DirectionalLight('#38bdf8', 1.1);
+    rimLight.position.set(-6.5, 4.5, -1.2);
+    scene.add(rimLight);
+
+    // Practical Warm & Hologram Lights (Step 07)
+    const practicalDeskLight = new THREE.PointLight('#ffaa44', 3.4, 6.5, 1.6);
+    practicalDeskLight.position.set(1.75, 1.52, -1.10);
+    scene.add(practicalDeskLight);
+
+    const practicalFloorLight = new THREE.PointLight('#ff9e38', 3.8, 7.5, 1.5);
+    practicalFloorLight.position.set(2.35, 2.35, -1.85);
+    scene.add(practicalFloorLight);
+
+    const practicalSignLight = new THREE.PointLight('#ffc068', 2.6, 5.5, 1.6);
+    practicalSignLight.position.set(0.55, 2.55, -2.05);
+    scene.add(practicalSignLight);
+
+    const practicalHoloLight = new THREE.PointLight('#2dd4bf', 3.2, 5.0, 1.6);
+    practicalHoloLight.position.set(0.57, 1.55, -1.19);
+    scene.add(practicalHoloLight);
+
+    // =========================================================================
+    // 5. STEP STATE MACHINE (0 = Before Flat, 1..10 = Progressive Cinematic)
+    // =========================================================================
+    function applyVisualStep(step) {
+      // Step 1: Procedural Noise Texture
+      const useNoise = step >= 1;
+      matFloor.map = useNoise ? woodTex.map : null;
+      matWall.map = useNoise ? concreteTex.map : null;
+      matSlat.map = useNoise ? woodTex.map : null;
+      matDeskTop.map = useNoise ? woodTex.map : null;
+      matFloor.needsUpdate = matWall.needsUpdate = matSlat.needsUpdate = matDeskTop.needsUpdate = true;
+
+      // Step 2: Softbox Key Light & Shadows
+      const useKey = step >= 2;
+      flatAmbient.intensity = useKey ? 0.34 : 1.55;
+      hemiLight.intensity = useKey ? 0.85 : 0.15;
+      keyLight.intensity = useKey ? (step >= 7 ? 2.15 : 2.75) : 0.25;
+      keyLight.castShadow = useKey;
+      rimLight.intensity = useKey ? 1.45 : 0.0;
+      scene.background.set(useKey ? '#0c1c24' : '#94b8c8');
+      scene.fog.color.set(useKey ? '#0c1c24' : '#94b8c8');
+      scene.fog.density = useKey ? 0.022 : 0.008;
+
+      // Step 3: Bump Mapping
+      const useBump = step >= 3;
+      matFloor.bumpScale = useBump ? 0.06 : 0.0;
+      matWall.bumpScale = useBump ? 0.05 : 0.0;
+      matSlat.bumpScale = useBump ? 0.04 : 0.0;
+      matDeskTop.bumpScale = useBump ? 0.035 : 0.0;
+
+      // Step 4: Instance Scattering (Moss/Foliage)
+      mossInst.visible = step >= 4;
+
+      // Step 5: Roughness Variation
+      const useRough = step >= 5;
+      matFloor.roughnessMap = useRough ? woodTex.roughnessMap : null;
+      matFloor.roughness = useRough ? 0.36 : 0.88;
+      matDeskTop.roughnessMap = useRough ? woodTex.roughnessMap : null;
+      matDeskTop.roughness = useRough ? 0.24 : 0.85;
+      matDarkMetal.roughness = useRough ? 0.28 : 0.85;
+      matBrass.roughness = useRough ? 0.22 : 0.82;
+      pebbleMat.roughness = useRough ? 0.24 : 0.88;
+      matFloor.needsUpdate = matDeskTop.needsUpdate = true;
+
+      // Step 6: Water Refraction & Rain
+      const useWater = step >= 6;
+      waterMesh.material = useWater ? matWater : matWaterFlat;
+      rainGroup.visible = useWater;
+
+      // Step 7: Practical Warm Lights + NOVA Neon + Hologram
+      const usePract = step >= 7;
+      practicalDeskLight.intensity = usePract ? 5.2 : 0.0;
+      practicalFloorLight.intensity = usePract ? 5.6 : 0.0;
+      practicalSignLight.intensity = usePract ? 4.2 : 0.0;
+      practicalHoloLight.intensity = usePract ? 4.0 : 0.0;
+      matNovaSign.map = usePract ? novaTexOn : novaTexOff;
+      matNovaSign.emissiveIntensity = usePract ? 1.35 : 0.0;
+      matScreen0.emissiveIntensity = usePract ? 1.15 : 0.05;
+      matScreen1.emissiveIntensity = usePract ? 1.05 : 0.05;
+      matLampGlow.emissiveIntensity = usePract ? 2.4 : 0.0;
+      matCoveGlow.emissiveIntensity = usePract ? 1.8 : 0.0;
+      matHoloCore.emissiveIntensity = usePract ? 1.45 : 0.1;
+      matHoloRing.emissiveIntensity = usePract ? 1.35 : 0.0;
+      skylineGroup.visible = usePract;
+
+      // Step 8: Volumetric Steam & Mist
+      steamGroup.visible = step >= 8;
+
+      // Step 9: Depth of Field
+      cinematicPass.uniforms.uDofAmount.value = step >= 9 ? 1.0 : 0.0;
+
+      // Step 10: Bloom + Teal/Amber Color Grade
+      bloomPass.strength = step >= 10 ? 0.42 : 0.0;
+      bloomPass.radius = 0.55;
+      bloomPass.threshold = 0.78;
+      cinematicPass.uniforms.uGradeAmount.value = step >= 10 ? 1.0 : 0.0;
+    }
+
+    // =========================================================================
+    // 6. 10-STEP METADATA (BAHASA INDONESIA) & CAMERA CHOREOGRAPHY
+    // =========================================================================
+    const STEPS = [
+      {
+        num: '01', title: 'Noise', accent: 'Prosedural',
+        spec: 'Tekstur Noise → Warna Dasar',
+        short: 'Noise Prosedural',
+        camPos: [4.8, 3.6, 4.9], camTarget: [0.3, 1.5, -1.2],
+        camPosEnd: [4.2, 3.3, 4.4]
+      },
+      {
+        num: '02', title: 'Softbox', accent: 'Key Light',
+        spec: 'Area Light · satu arah utama',
+        short: 'Softbox Key Light',
+        camPos: [7.6, 5.8, 7.8], camTarget: [0.2, 1.2, -0.4],
+        camPosEnd: [7.1, 5.4, 7.2]
+      },
+      {
+        num: '03', title: 'Bump', accent: 'Mapping',
+        spec: 'Detail kayu, bata & panel',
+        short: 'Bump Mapping',
+        camPos: [3.6, 2.8, 3.0], camTarget: [0.6, 1.7, -2.0],
+        camPosEnd: [3.1, 2.6, 2.6]
+      },
+      {
+        num: '04', title: 'Instance', accent: 'Scattering',
+        spec: '3.600+ helai lumut & tanaman',
+        short: 'Instance Scattering',
+        camPos: [3.4, 2.1, 5.8], camTarget: [-0.2, 0.4, 1.8],
+        camPosEnd: [2.6, 1.9, 5.2]
+      },
+      {
+        num: '05', title: 'Variasi', accent: 'Roughness',
+        spec: 'roughness 0.16 → 0.50',
+        short: 'Variasi Roughness',
+        camPos: [3.8, 2.6, 3.1], camTarget: [0.4, 1.2, -1.1],
+        camPosEnd: [3.2, 2.4, 2.7]
+      },
+      {
+        num: '06', title: 'Refraksi', accent: 'Air & Kaca',
+        spec: 'IOR 1.33 · pantulan hujan',
+        short: 'Refraksi Air & Kaca',
+        camPos: [4.2, 2.2, 6.2], camTarget: [-0.3, 0.3, 2.3],
+        camPosEnd: [3.4, 1.9, 5.6]
+      },
+      {
+        num: '07', title: 'Lampu', accent: 'Praktikal',
+        spec: 'Emisi + Cahaya Hangat NOVA',
+        short: 'Lampu Praktikal',
+        camPos: [5.4, 3.6, 5.4], camTarget: [0.5, 1.7, -1.4],
+        camPosEnd: [4.8, 3.3, 4.9]
+      },
+      {
+        num: '08', title: 'Uap & Kabut', accent: 'Volumetrik',
+        spec: 'Asap kopi & embun malam',
+        short: 'Uap Volumetrik',
+        camPos: [3.1, 2.5, 3.2], camTarget: [0.0, 1.4, -1.0],
+        camPosEnd: [2.7, 2.4, 2.8]
+      },
+      {
+        num: '09', title: 'Depth of', accent: 'Field',
+        spec: 'Fokus lensa miniatur bokeh',
+        short: 'Depth of Field',
+        camPos: [6.8, 5.2, 7.0], camTarget: [0.3, 1.2, -0.3],
+        camPosEnd: [6.4, 4.9, 6.6]
+      },
+      {
+        num: '10', title: 'Bloom +', accent: 'Color Grade',
+        spec: 'bayangan teal · cahaya amber',
+        short: 'Bloom + Color Grade',
+        camPos: [7.2, 5.6, 7.6], camTarget: [0.2, 1.3, -0.3],
+        camPosEnd: [8.0, 6.1, 8.4]
+      }
+    ];
+
+    // Build progress dots
+    const progressEl = document.getElementById('stepProgress');
+    const dots = [];
+    for (let i = 0; i < 10; i++) {
+      const d = document.createElement('div');
+      d.className = 'pdot';
+      progressEl.appendChild(d);
+      dots.push(d);
+    }
+
+    // Build outro summary items
+    const summaryEl = document.getElementById('outroSummary');
+    STEPS.forEach((s) => {
+      const div = document.createElement('div');
+      div.className = 'sum-item';
+      div.innerHTML = `<span class="sum-num">${s.num}</span><span>${s.short}</span>`;
+      summaryEl.appendChild(div);
+    });
+
+    // UI elements
+    const wipeLine = document.getElementById('wipeLine');
+    const pillBefore = document.getElementById('pillBefore');
+    const pillAfter = document.getElementById('pillAfter');
+    const hookCard = document.getElementById('hookCard');
+    const hookStrike = document.getElementById('hookStrike');
+    const stepCard = document.getElementById('stepCard');
+    const stepCounter = document.getElementById('stepCounter');
+    const stepTitle = document.getElementById('stepTitle');
+    const stepAccent = document.getElementById('stepAccent');
+    const stepSpec = document.getElementById('stepSpec');
+    const stepProgressFill = document.getElementById('stepProgressFill');
+    const outroSummary = document.getElementById('outroSummary');
+    const outroCta = document.getElementById('outroCta');
+
+    function easeInOutCubic(x) {
+      return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    }
+    function clamp01(x) { return Math.max(0, Math.min(1, x)); }
+
+    // =========================================================================
+    // 7. DETERMINISTIC FRAME UPDATE: window.setTime(t) for t in [0, 30]
+    // =========================================================================
+    const tmpPos = new THREE.Vector3();
+    const tmpLook = new THREE.Vector3();
+
+    function updateSceneAnimations(t) {
+      // Hologram rotation & float
+      holoGroup.position.y = 1.38 + Math.sin(t * 2.1) * 0.055;
+      holoCore.rotation.y = t * 0.9;
+      holoCore.rotation.x = t * 0.45;
+      holoWire.rotation.y = -t * 0.55;
+      holoRing1.rotation.z = t * 1.1;
+      holoRing1.rotation.x = 0.6 + Math.sin(t * 0.7) * 0.2;
+      holoRing2.rotation.y = -t * 1.35;
+
+      // Water ripple scroll
+      waterNormalTex.offset.set(t * 0.05, t * 0.03);
+
+      // Rising steam puffs
+      for (const p of steamPuffs) {
+        const life = (p.phase + t * p.speed) % 1.0;
+        p.sprite.position.set(
+          p.origin.x + p.driftX * life + Math.sin(t * 1.8 + p.phase * 12) * 0.04,
+          p.origin.y + life * 1.15,
+          p.origin.z + p.driftZ * life
+        );
+        const sc = p.baseScale * (0.45 + life * 1.35);
+        p.sprite.scale.set(sc, sc, 1);
+        p.sprite.material.opacity = Math.sin(life * Math.PI) * 0.42;
+      }
+
+      // Falling rain streaks
+      for (const r of rainDrops) {
+        const y = 3.8 - ((r.phase + t * r.speed) % 1.0) * 4.2;
+        r.mesh.position.set(r.x, y, r.z);
+      }
+    }
+
+    function renderFrameAtTime(t) {
+      updateSceneAnimations(t);
+
+      const W = window.innerWidth;
+      const H = window.innerHeight;
+
+      // Reset UI visibilities
+      wipeLine.style.opacity = '0';
+      pillBefore.style.opacity = '0';
+      pillAfter.style.opacity = '0';
+      hookCard.style.opacity = '0';
+      stepCard.style.opacity = '0';
+      outroSummary.style.opacity = '0';
+      outroCta.style.opacity = '0';
+
+      if (t < 3.5) {
+        // --- PHASE 1: HOOK BEFORE / AFTER SPLIT WIPE (0.0 - 3.5s) ---
+        const p = clamp01(t / 3.5);
+        // Camera gentle hero push-in
+        camera.position.set(8.2 - p * 0.5, 6.2 - p * 0.3, 8.6 - p * 0.5);
+        camera.lookAt(0.2, 1.3, -0.3);
+
+        // Split wipe position (fraction of width from left): starts at 0.50, sweeps to 0.05 by t=2.7s
+        const wipeT = easeInOutCubic(clamp01((t - 0.85) / 1.95));
+        const splitFrac = 0.50 - wipeT * 0.48; // 0.50 -> 0.02
+        const splitX = Math.round(W * splitFrac);
+
+        hookCard.style.opacity = String(clamp01(t / 0.25) * (1 - clamp01((t - 3.15) / 0.35)));
+        const strikeP = easeInOutCubic(clamp01((t - 1.05) / 0.55));
+        hookStrike.style.width = `${strikeP * 106}%`;
+
+        wipeLine.style.opacity = String(1 - clamp01((t - 2.9) / 0.4));
+        wipeLine.style.left = `${splitX}px`;
+        pillBefore.style.opacity = String(clamp01((splitFrac - 0.16) / 0.18));
+        pillAfter.style.opacity = String(1 - clamp01((t - 3.0) / 0.4));
+
+        // Render AFTER (Step 10) full screen via composer first
+        applyVisualStep(10);
+        renderer.setScissorTest(false);
+        composer.render();
+
+        // Overlay BEFORE (Step 0) on the left scissor region
+        if (splitX > 2) {
+          applyVisualStep(0);
+          renderer.setScissorTest(true);
+          renderer.setScissor(0, 0, splitX, H);
+          renderer.render(scene, camera);
+          renderer.setScissorTest(false);
+        }
+        return;
+      }
+
+      if (t < 25.0) {
+        // --- PHASE 2: 10-STEP BREAKDOWN (3.5 - 25.0s, 2.15s per step) ---
+        const elapsed = t - 3.5;
+        const stepDur = 21.5 / 10; // 2.15s each
+        const idx = Math.min(9, Math.floor(elapsed / stepDur));
+        const localP = clamp01((elapsed - idx * stepDur) / stepDur);
+        const s = STEPS[idx];
+
+        applyVisualStep(idx + 1);
+
+        // Smooth camera move inside the shot
+        const moveE = easeInOutCubic(localP);
+        tmpPos.set(
+          THREE.MathUtils.lerp(s.camPos[0], s.camPosEnd[0], moveE),
+          THREE.MathUtils.lerp(s.camPos[1], s.camPosEnd[1], moveE),
+          THREE.MathUtils.lerp(s.camPos[2], s.camPosEnd[2], moveE)
+        );
+        tmpLook.set(s.camTarget[0], s.camTarget[1], s.camTarget[2]);
+        camera.position.copy(tmpPos);
+        camera.lookAt(tmpLook);
+
+        // Update HUD card
+        const fadeIn = clamp01(localP / 0.14);
+        const fadeOut = idx === 9 ? (1 - clamp01((localP - 0.88) / 0.12)) : 1;
+        stepCard.style.opacity = String(fadeIn * fadeOut);
+        stepCounter.textContent = `${s.num} / 10`;
+        stepTitle.textContent = s.title;
+        stepAccent.textContent = s.accent;
+        stepSpec.textContent = s.spec;
+        stepProgressFill.style.width = `${(idx / 9) * 97}%`;
+        dots.forEach((d, di) => {
+          d.className = 'pdot' + (di < idx ? ' done' : di === idx ? ' active' : '');
+        });
+
+        renderer.setScissorTest(false);
+        composer.render();
+        return;
+      }
+
+      // --- PHASE 3: OUTRO HERO REVEAL + SUMMARY + CTA (25.0 - 30.0s) ---
+      const outP = clamp01((t - 25.0) / 5.0);
+      applyVisualStep(10);
+
+      const angle = 0.72 + outP * 0.22;
+      const radius = 11.4 - outP * 0.5;
+      camera.position.set(Math.cos(angle) * radius, 6.2 - outP * 0.35, Math.sin(angle) * radius);
+      camera.lookAt(0.2, 1.35, -0.35);
+
+      const cardFade = easeInOutCubic(clamp01((t - 25.4) / 0.65));
+      const ctaFade = easeInOutCubic(clamp01((t - 26.0) / 0.65));
+      outroSummary.style.opacity = String(cardFade);
+      outroCta.style.opacity = String(ctaFade);
+
+      renderer.setScissorTest(false);
+      composer.render();
+    }
+
+    // Expose deterministic clock for headless frame capture
+    window.__MANUAL_MODE__ = new URLSearchParams(window.location.search).has('manual');
+    window.setTime = (t) => {
+      renderFrameAtTime(t);
+    };
+    window.__READY__ = true;
+
+    window.addEventListener('resize', () => {
+      const W = window.innerWidth, H = window.innerHeight;
+      camera.aspect = W / H;
+      camera.updateProjectionMatrix();
+      renderer.setSize(W, H);
+      composer.setSize(W, H);
+      cinematicPass.uniforms.uResolution.value.set(W, H);
+    });
+
+    // Real-time preview loop when opened normally in browser
+    if (!window.__MANUAL_MODE__) {
+      const start = performance.now();
+      function loop(now) {
+        const t = ((now - start) / 1000) % 30.0;
+        renderFrameAtTime(t);
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    } else {
+      renderFrameAtTime(0);
+    }
+  </script>
+</body>
+</html>

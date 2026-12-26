@@ -1,0 +1,129 @@
+import argparse
+import concurrent.futures
+import functools
+import http.server
+import os
+import shutil
+import socketserver
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parent
+CHROMIUM_PATH = "/opt/ms-playwright/chromium-1255/chrome-linux64/chrome"
+
+class QuietHandler(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, format, *args):
+        pass
+
+def start_server():
+    handler = functools.partial(QuietHandler, directory=str(ROOT))
+    httpd = socketserver.TCPServer(("127.0.0.1", 0), handler)
+    port = httpd.server_address[1]
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    return httpd, port
+
+def launch_browser(p):
+    launch_args = [
+        "--use-gl=angle",
+        "--use-angle=swiftshader",
+        "--enable-webgl",
+        "--ignore-gpu-blocklist",
+        "--disable-dev-shm-usage",
+        "--no-sandbox",
+    ]
+    kwargs = {"headless": True, "args": launch_args}
+    if os.path.exists(CHROMIUM_PATH):
+        kwargs["executable_path"] = CHROMIUM_PATH
+    return p.chromium.launch(**kwargs)
+
+def render_chunk(worker_id: int, url: str, frame_indices: list[int], fps: int, frames_dir: Path, scale: float):
+    errors = []
+    with sync_playwright() as p:
+        browser = launch_browser(p)
+        context = browser.new_context(
+            viewport={"width": 540, "height": 960},
+            device_scale_factor=scale,
+        )
+        page = context.new_page()
+        page.on("pageerror", lambda e: errors.append(f"W{worker_id} PAGEERROR: {e}"))
+        page.goto(url, wait_until="networkidle")
+        page.wait_for_function("window.__READY__ === true", timeout=30000)
+
+        for count, idx in enumerate(frame_indices, 1):
+            t = idx / fps
+            page.evaluate("t => window.setTime(t)", t)
+            out_path = frames_dir / f"frame_{idx:05d}.jpg"
+            page.screenshot(path=str(out_path), type="jpeg", quality=93)
+            if count % 45 == 0 or count == len(frame_indices):
+                print(f"[Worker {worker_id}] {count}/{len(frame_indices)} frames done", flush=True)
+
+        browser.close()
+    return errors
+
+def run_full_parallel(output_mp4: Path, fps: int, duration: float, scale: float, workers: int):
+    output_mp4.parent.mkdir(parents=True, exist_ok=True)
+    frames_dir = Path(tempfile.mkdtemp(prefix="nova_frames_"))
+    httpd, port = start_server()
+    url = f"http://127.0.0.1:{port}/index.html?manual=1"
+    total_frames = int(round(fps * duration))
+    t0 = time.time()
+
+    # Split frames round-robin so every worker gets balanced shader complexity
+    chunks = [list(range(w, total_frames, workers)) for w in range(workers)]
+    all_errors = []
+
+    try:
+        print(f"Rendering {total_frames} frames ({duration}s @ {fps}fps, scale={scale}) across {workers} workers...", flush=True)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
+            futs = [
+                ex.submit(render_chunk, w + 1, url, chunks[w], fps, frames_dir, scale)
+                for w in range(workers)
+            ]
+            for f in concurrent.futures.as_completed(futs):
+                all_errors.extend(f.result())
+
+        if all_errors:
+            print("BROWSER ERRORS:", all_errors, file=sys.stderr)
+            sys.exit(1)
+
+        render_dt = time.time() - t0
+        print(f"All {total_frames} frames captured in {render_dt:.1f}s. Encoding MP4...", flush=True)
+
+        ffmpeg_cmd = [
+            "ffmpeg", "-y",
+            "-framerate", str(fps),
+            "-i", str(frames_dir / "frame_%05d.jpg"),
+            "-vf", "scale=1080:1920:flags=lanczos",
+            "-c:v", "libx264",
+            "-preset", "medium",
+            "-crf", "18",
+            "-pix_fmt", "yuv420p",
+            "-movflags", "+faststart",
+            str(output_mp4),
+        ]
+        res = subprocess.run(ffmpeg_cmd, capture_output=True, text=True)
+        if res.returncode != 0:
+            print("FFMPEG ERROR:\n" + res.stderr[-1500:], file=sys.stderr)
+            sys.exit(res.returncode)
+
+        size_mb = output_mp4.stat().st_size / (1024 * 1024)
+        print(f"SUCCESS: {output_mp4} ({size_mb:.2f} MB) total time {time.time() - t0:.1f}s", flush=True)
+    finally:
+        httpd.shutdown()
+        shutil.rmtree(frames_dir, ignore_errors=True)
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--out", default=str(ROOT / "NOVA_AI_Studio_3D_30s.mp4"))
+    parser.add_argument("--fps", type=int, default=24)
+    parser.add_argument("--duration", type=float, default=30.0)
+    parser.add_argument("--scale", type=float, default=1.0)
+    parser.add_argument("--workers", type=int, default=4)
+    args = parser.parse_args()
+    run_full_parallel(Path(args.out), args.fps, args.duration, args.scale, args.workers)

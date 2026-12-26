@@ -1,0 +1,5 @@
+node_modules/
+soundtrack_30s.wav
+preview_frames/
+*.tmp.mp4
+__pycache__/
